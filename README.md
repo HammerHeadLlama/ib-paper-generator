@@ -6,7 +6,7 @@ Nothing is generated or rewritten: every question, diagram and mark-scheme entry
 
 ## Using it
 
-**Pick the subject** (Physics HL, Chemistry HL or Math AA HL), then **load your past papers** (top of the page): click *Choose past-paper folder* and pick that subject's folder of IB past papers (one subfolder per exam session). Files are matched by size and SHA-256 fingerprint, so renamed or reorganised folders still work. Your PDFs never leave your computer.
+**Pick the subject** (Physics HL, Chemistry HL, Math AA HL or Economics SL), then **load your past papers** (top of the page): click *Choose past-paper folder* and pick that subject's folder of IB past papers (one subfolder per exam session). Files are matched by size and SHA-256 fingerprint, so renamed or reorganised folders still work. Your PDFs never leave your computer.
 
 The page has four tabs:
 
@@ -46,7 +46,7 @@ Run locally with any static server, e.g. `python3 -m http.server` in this folder
 
 ## Current banks
 
-Files are matched by size and SHA-256, so load the subject's folder as downloaded (Physics_HL, Chemistry_HL, Math_HL).
+Files are matched by size and SHA-256, so load the subject's folder as downloaded (Physics_HL, Chemistry_HL, Math_HL, Economics_SL).
 
 **Physics HL**: 219 papers (1999–2025), 5,045 questions, classified against the Physics guide for first assessment 2025.
 - Paper 1B only exists from 2025, so there are few 1B questions.
@@ -59,6 +59,11 @@ Files are matched by size and SHA-256, so load the subject's folder as downloade
 **Math AA HL**: 271 papers (2000–2025), 2,484 questions, classified against the 83 subtopics of the Math: analysis and approaches guide (first assessment 2021). Each part is tagged with the subtopics it examines, not every skill it uses along the way. The subtopic names are short descriptions of the guide's content statements (the guide gives codes only).
 - Before 2021 this was Mathematics HL; its Paper 3 option papers (statistics, sets, series, discrete) count as Paper 3.
 - Questions needing the formula booklet are flagged, and the PDF says "Formula booklet required".
+
+**Economics SL**: 123 papers (2000–2025), 844 questions, classified against the 28 SL subtopics of the Economics guide (first assessment 2022). Paper 1 essay parts (a) and (b) are tagged separately, each with the subtopics it examines. Content that is HL only in the current guide (asymmetric information, market power, equity) counts as not in the current syllabus.
+- Paper 1 was multiple choice from 2000 to 2004 (its own paper type, off by default) and extended response from 2005.
+- 2024–2025 Paper 2 is the shared HL/SL paper.
+- Five questions whose text was removed for copyright in the published papers are left out.
 
 ## Licences
 

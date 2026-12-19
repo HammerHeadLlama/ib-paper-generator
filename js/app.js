@@ -1,9 +1,11 @@
 import * as G from "./generator.js";
-import { $, state, onChange, indexFiles, walkDrop, setLoadStatus, closeModal, loadBuiltIn } from "./core.js";
+import { $, state, store, onChange, indexFiles, walkDrop, setLoadStatus, closeModal, loadBuiltIn, loadRemembered, forgetRemembered } from "./core.js";
 import { initPractice, resetPractice, refreshPractice } from "./tab-practice.js";
 import { initGenerate, resetGenerate, refreshGenerate } from "./tab-generate.js";
 import { initManual, resetManual, refreshManual } from "./tab-manual.js";
 import { initExclude, refreshExclude } from "./tab-exclude.js";
+import { initMock, resetMock, refreshMock } from "./tab-mock.js";
+import { initProgress, resetProgress, refreshProgress, refreshBadge } from "./tab-progress.js";
 
 let current = "generate";
 
@@ -24,6 +26,8 @@ function refresh() {
   if (current === "generate") refreshGenerate();
   if (current === "manual") refreshManual();
   if (current === "practice") refreshPractice();
+  if (current === "mock") refreshMock();
+  if (current === "progress") refreshProgress(); else refreshBadge();
 }
 
 async function loadBank(id) {
@@ -36,12 +40,15 @@ async function loadBank(id) {
   state.paper = null;
   state.settings = null;
   state.builtIn = false;
+  state.remembered = 0;
   resetGenerate();
   resetManual();
   resetPractice();
+  resetMock();
+  resetProgress();
   setLoadStatus();
   refresh();
-  if (await loadBuiltIn()) { setLoadStatus(); refresh(); }
+  if ((await loadBuiltIn()) || (state.subjectId === id && (await loadRemembered()))) { setLoadStatus(); refresh(); }
 }
 
 async function init() {
@@ -66,6 +73,11 @@ async function init() {
   drop.ondragover = (e) => { e.preventDefault(); drop.classList.add("over"); };
   drop.ondragleave = () => drop.classList.remove("over");
   drop.ondrop = async (e) => { e.preventDefault(); drop.classList.remove("over"); indexFiles(await walkDrop(e.dataTransfer.items)); };
+  $("remember").checked = store.get("remember", true);
+  $("remember").onchange = () => store.set("remember", $("remember").checked);
+  $("forget").onclick = () => {
+    if (confirm(`Remove the ${state.bank.subject} papers saved in this browser? Your own files on this computer are not touched, and your progress is kept.`)) forgetRemembered();
+  };
   $("modal-close").onclick = closeModal;
   $("modal").onclick = (e) => { if (e.target.id === "modal") closeModal(); };
   document.addEventListener("keydown", (e) => {
@@ -78,6 +90,8 @@ async function init() {
   initManual();
   initExclude();
   initPractice();
+  initMock();
+  initProgress(showTab);
   onChange(refresh);
   await loadBank(state.subjects[0].id);
   window.appReady = true;

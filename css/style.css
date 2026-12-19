@@ -417,3 +417,23 @@ body.built-in .own-papers { display: none !important; }
 .pr-self.right:disabled { opacity: 1; background: var(--ok-tint); border-color: var(--ok); color: var(--ok); }
 .pr-self.wrong:disabled { opacity: 1; background: var(--danger-tint); border-color: var(--danger); color: var(--danger); }
 .pr-ms h3 { margin: var(--space-4) 0 var(--space-2); }
+
+/* ---------- review queue, mock exam, progress ---------- */
+.pr-due { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); padding: var(--space-3) var(--space-4); margin-bottom: var(--space-4); background: var(--accent-tint); border-left: 3px solid var(--accent); border-radius: var(--radius); font-size: var(--text-ui); }
+.pr-due span { flex: 1 1 240px; }
+.mk-bar { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); padding: var(--space-2) 0; margin-bottom: var(--space-3); background: var(--paper); border-bottom: var(--rule-strong) solid var(--ink); }
+.mk-clock { font: var(--weight-semibold) var(--text-h2)/1 var(--font-mono); font-variant-numeric: tabular-nums; min-width: 5ch; }
+.mk-clock.low { color: var(--danger); }
+.mk-bar .btn { margin-left: auto; }
+.mk-q { padding: var(--space-4) 0; border-bottom: var(--rule-w) solid var(--rule); }
+.mk-q .pr-q { min-height: 0; }
+.mk-q .pr-result { margin: var(--space-2) 0; min-height: 0; }
+.pr-opt.picked { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+#mk-topics { margin-bottom: var(--space-4); }
+.pg-table { overflow-x: auto; margin: var(--space-3) 0 var(--space-5); }
+.xtable.pgt td:first-child, .xtable.pgt th:first-child { width: auto; color: var(--ink); white-space: normal; min-width: 14ch; }
+.xtable.pgt td:last-child { text-align: right; }
+.pg-bar { display: inline-block; width: 84px; height: 8px; margin-right: var(--space-2); background: var(--paper-sunk); border: var(--rule-w) solid var(--rule); border-radius: var(--radius-pill); vertical-align: middle; overflow: hidden; }
+.pg-bar i { display: block; height: 100%; background: var(--ok); }
+.pg-bar.mid i { background: var(--field); }
+.pg-bar.bad i { background: var(--danger); }

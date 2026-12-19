@@ -29,14 +29,20 @@
       </label>
       <div id="drop" class="drop own-papers">or drag the folder here</div>
     </div>
+    <div class="row wrap own-papers">
+      <label><input id="remember" type="checkbox" checked> Remember these papers in this browser <span class="hint">(choose the folder once; next time the questions are already here)</span></label>
+    </div>
     <div id="load-status" class="status" role="status" aria-live="polite"></div>
-    <p class="note own-papers">Your PDFs stay on your computer. This page reads them in your browser and never uploads them. IB past papers are copyright of the International Baccalaureate, so none are included here. Use the copies your school gives you.</p>
+    <div class="row wrap"><button id="forget" class="btn small" hidden>Forget saved papers</button></div>
+    <p class="note own-papers">Your PDFs stay on your computer. This page reads them in your browser and never uploads them. Remembered papers are kept in this browser's own storage on this device. IB past papers are copyright of the International Baccalaureate, so none are included here. Use the copies your school gives you.</p>
   </section>
 
   <nav class="tabs" role="tablist" aria-label="Ways to build a paper">
     <button class="tab active" data-tab="generate" role="tab" aria-selected="true" id="tabbtn-generate" aria-controls="tab-generate">Generate</button>
     <button class="tab" data-tab="manual" role="tab" id="tabbtn-manual" aria-controls="tab-manual">Pick manually</button>
     <button class="tab" data-tab="practice" role="tab" id="tabbtn-practice" aria-controls="tab-practice">Practise</button>
+    <button class="tab" data-tab="mock" role="tab" id="tabbtn-mock" aria-controls="tab-mock">Mock exam</button>
+    <button class="tab" data-tab="progress" role="tab" id="tabbtn-progress" aria-controls="tab-progress">Progress <span id="due-badge" class="pill" hidden></span></button>
     <button class="tab" data-tab="exclude" role="tab" id="tabbtn-exclude" aria-controls="tab-exclude">Exclusions <span id="excl-badge" class="pill" hidden></span></button>
     <button class="tab" data-tab="how" role="tab" id="tabbtn-how" aria-controls="tab-how">How it works</button>
   </nav>
@@ -137,6 +143,10 @@
       <h2>Practise one question at a time</h2>
       <p id="pr-none" class="hint" hidden></p>
       <div id="pr-setup">
+        <div id="pr-due" class="pr-due" hidden>
+          <span id="pr-due-text"></span>
+          <button id="pr-due-go" class="btn primary">Review them now</button>
+        </div>
         <div class="filters">
           <div class="row wrap">
             <label>Paper type <select id="pr-cat"></select></label>
@@ -156,17 +166,27 @@
               <option value="wrong">Only ones I got wrong</option>
               <option value="all">Every question</option></select></label>
           </div>
+          <div class="row wrap">
+            <label>Order <select id="pr-order">
+              <option value="mixed">Mixed: topics take turns</option>
+              <option value="random">Shuffled</option></select></label>
+            <label>How many <select id="pr-n">
+              <option value="0">All of them</option><option>10</option><option>20</option><option>40</option></select></label>
+            <span class="hint">Mixed deals one question from each ticked topic in turn, so a big topic can't crowd out a small one.</span>
+          </div>
         </div>
         <div class="row wrap">
           <button id="pr-start" class="btn primary">Start practising</button>
           <span id="pr-count" class="hint" role="status" aria-live="polite"></span>
         </div>
         <p id="pr-record" class="hint"></p>
+        <details id="pr-left" class="more" hidden><summary></summary><p class="hint">These have no published answer (the IB withdrew the question, or its mark scheme isn't in the papers), so they can't be marked here. They still appear in Generate and Pick manually.</p><ul id="pr-left-list" class="hint"></ul></details>
       </div>
       <div id="pr-run" hidden>
         <div class="pr-head">
           <span id="pr-pos" class="qn"></span>
           <span id="pr-src" class="src"></span>
+          <span id="pr-rev" class="pill" hidden></span>
           <span id="pr-score" class="tot" role="status" aria-live="polite"></span>
         </div>
         <div id="pr-chips" class="chips"></div>
@@ -187,6 +207,79 @@
         <div id="pr-done-list"></div>
         <div class="row wrap"><button id="pr-again" class="btn primary">Practise again</button></div>
       </div>
+    </section>
+  </div>
+
+  <!-- ============ MOCK EXAM ============ -->
+  <div class="tabpanel" id="tab-mock" role="tabpanel" aria-labelledby="tabbtn-mock" hidden>
+    <section class="card">
+      <h2>Timed mock exam</h2>
+      <div id="mk-setup">
+        <p>Sit a whole paper against the clock. Nothing is marked until you finish or the time runs out.</p>
+        <div id="mk-resume" class="pr-due" hidden>
+          <span id="mk-resume-text"></span>
+          <button id="mk-resume-go" class="btn primary">Carry on</button>
+          <button id="mk-resume-drop" class="btn">Throw it away</button>
+        </div>
+        <div class="filters">
+          <div class="row wrap">
+            <label>Paper type <select id="mk-cat"></select></label>
+            <label>Paper <select id="mk-src"></select></label>
+          </div>
+          <div class="row wrap">
+            <label id="mk-marks-l">Marks <input id="mk-marks" type="number" min="1" max="200"></label>
+            <label>Minutes <input id="mk-mins" type="number" min="1" max="600"></label>
+            <span id="mk-info" class="hint"></span>
+          </div>
+        </div>
+        <div class="row wrap">
+          <button id="mk-start" class="btn primary">Start the clock</button>
+          <span id="mk-msg" class="hint" role="status" aria-live="polite"></span>
+        </div>
+      </div>
+      <div id="mk-run" hidden>
+        <div class="mk-bar">
+          <span id="mk-clock" class="mk-clock" role="timer" aria-label="Time left"></span>
+          <span id="mk-count" class="tot"></span>
+          <button id="mk-finish" class="btn primary">Finish and mark</button>
+        </div>
+        <p id="mk-say" class="vh" role="status" aria-live="polite"></p>
+        <div id="mk-paper"></div>
+        <div class="row wrap"><button id="mk-finish2" class="btn primary">Finish and mark</button></div>
+      </div>
+      <div id="mk-done" hidden>
+        <h3 id="mk-done-title" role="status" aria-live="polite"></h3>
+        <p id="mk-done-text"></p>
+        <div id="mk-done-list"></div>
+        <div class="row wrap">
+          <button id="mk-save" class="btn primary" hidden>Save my marks</button>
+          <button id="mk-again" class="btn">Set up another mock</button>
+          <span id="mk-saved" class="hint" role="status" aria-live="polite"></span>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- ============ PROGRESS ============ -->
+  <div class="tabpanel" id="tab-progress" role="tabpanel" aria-labelledby="tabbtn-progress" hidden>
+    <section class="card">
+      <h2>Your progress</h2>
+      <div id="pg-summary" class="totals"></div>
+      <p id="pg-due" class="hint"></p>
+      <div class="row wrap">
+        <label>Paper type <select id="pg-cat"></select></label>
+        <span class="hint">Weakest topics first. Each question counts by your last try at it.</span>
+      </div>
+      <div id="pg-table" class="pg-table"></div>
+      <h3>Keep or move your progress</h3>
+      <p class="hint">Progress is saved in this browser only. Save it to a file to back it up or carry it to another device; loading a file adds to what is here and keeps the later try of each question.</p>
+      <div class="row wrap">
+        <button id="pg-export" class="btn">Save progress to a file</button>
+        <label class="btn">Load a progress file
+          <input id="pg-import" class="vh" type="file" accept=".json,application/json">
+        </label>
+      </div>
+      <div id="pg-msg" class="status" role="status" aria-live="polite"></div>
     </section>
   </div>
 
@@ -238,6 +331,16 @@
 
       <h3>5. Seeds and paper codes</h3>
       <p>The <b>seed</b> drives all the randomness: the same settings and the same seed always give the same first-round paper. A <b>paper code</b> is different: it records the exact final list of questions and kept parts, after any edits. Use the paper code to rebuild a paper or to exclude it later; a seed alone can't do that, because the same seed gives a different paper under different settings.</p>
+
+      <h3>Practise, review and mock exams</h3>
+      <ul>
+        <li><b>Practise</b> shows one question at a time. Multiple choice is marked against the answer key the moment you click; for written questions you read the mark scheme and say whether you got it.</li>
+        <li><b>Due for review:</b> a question you get wrong comes back after 1 day. Get it right then and it returns after 3 days, then after 7; right a third time and it leaves the queue. Get it wrong at any point and it starts again at 1 day.</li>
+        <li><b>Mixed order</b> deals one question from each ticked topic in turn, so you keep switching topics the way an exam does.</li>
+        <li><b>Mock exam</b> is a real past paper, or a random paper of the length you choose, against a countdown. Multiple choice is marked at the end; you mark written answers yourself from the mark scheme. A written question with under half marks joins your review queue.</li>
+        <li><b>Progress</b> lists every topic with the share you got right at your last try, weakest first.</li>
+        <li>There are no difficulty ratings. The bank records marks and positions, and neither says how hard a question is, so none are shown.</li>
+      </ul>
 
       <h3>6. Building the PDFs</h3>
       <p>For each question, the page cuts the recorded rectangles out of your original PDFs and places them on A4 pages as vector graphics, so text stays sharp. The mark scheme is built the same way, in the same order. Multiple-choice answers come from the answer key.</p>

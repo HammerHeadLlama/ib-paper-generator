@@ -100,6 +100,17 @@ function itemWeight(item, selected) {
   }
   return tot ? w / tot : 0;
 }
+// "Only my topics": every topic tagged anywhere on the question is one the user selected.
+// A question on topics A, B and C does not qualify when only A is selected.
+export const ONLY_SELECTED = 2; // minShare value above any real share
+export function onlySelected(item, selected) {
+  const tags = item.parts ? item.parts.flatMap((p) => p.t) : item.t;
+  return tags.length > 0 && tags.every((t) => selected[t] > 0);
+}
+export function topicMatch(item, selected, minShare) {
+  if (minShare >= ONLY_SELECTED) return onlySelected(item, selected);
+  return topicShare(item, selected) >= minShare;
+}
 export function eligible(bank, item, s) {
   if (s.excludeIds && s.excludeIds.has(item.id)) return false;
   if (s.yearFrom && item.y < s.yearFrom) return false;
@@ -107,7 +118,7 @@ export function eligible(bank, item, s) {
   if (!s.includeOld && bank.guideFirstExam && item.y < bank.guideFirstExam) return false;
   if (s.availableFiles && !s.availableFiles.has(item.qf)) return false;
   if (!(item.m > 0)) return false;
-  return topicShare(item, s.topics) >= (s.minShare ?? 0.5);
+  return topicMatch(item, s.topics, s.minShare ?? 0.5);
 }
 function standaloneParts(item, s) {
   if (!item.parts || item.kw) return [];

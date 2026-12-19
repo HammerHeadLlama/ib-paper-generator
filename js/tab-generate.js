@@ -8,6 +8,7 @@ export const SHARE_OPTIONS = [
   ["0.75", "Mostly on my topics"],
   ["1", "Every part on my topics"],
   ["0.01", "Any part on my topics"],
+  ["2", "Only my topics, nothing else in the question"],
 ];
 let rest = "P2"; // the paper type that "fill the rest" adjusts
 
@@ -41,7 +42,15 @@ export function initGenerate() {
     document.querySelector(`[data-mix="${rest}"]`).value = Math.max(0, total - others);
     saveMix();
   };
-  ["yfrom", "yto", "old", "share", "use-excl"].forEach((id) => ($(id).onchange = renderMix));
+  let looser = "0.5"; // the match to go back to when "Only my topics" is unticked
+  $("only").onchange = () => { $("share").value = $("only").checked ? String(G.ONLY_SELECTED) : looser; store.set("only", $("only").checked); renderMix(); };
+  ["yfrom", "yto", "old", "use-excl"].forEach((id) => ($(id).onchange = renderMix));
+  $("share").onchange = () => {
+    const only = parseFloat($("share").value) >= G.ONLY_SELECTED;
+    if (!only) looser = $("share").value;
+    $("only").checked = only; store.set("only", only); renderMix();
+  };
+  if (store.get("only", false)) { $("only").checked = true; $("share").value = String(G.ONLY_SELECTED); }
   $("reseed").onclick = () => ($("seed").value = G.randomSeed());
   $("generate").onclick = generate;
   wirePaperPanel(document.querySelector('.paperpanel[data-mode="generate"]'));

@@ -13,29 +13,30 @@
 <body>
 <header>
   <h1>IB Past Paper Generator</h1>
-  <p class="sub">Build a practice paper from real past-paper questions. You get the question paper and the mark scheme as two PDFs.</p>
+  <p class="sub">Build a practice paper from real past-paper questions and download it with its mark scheme, or practise one question at a time with instant marking.</p>
 </header>
 
 <main>
   <section id="s-load" class="card">
-    <h2><span class="num">1</span> Load your past papers</h2>
+    <h2><span class="num">1</span> <span id="load-title">Load your past papers</span></h2>
     <div class="row wrap">
       <label>Subject <select id="subject"></select></label>
-      <label class="btn primary folder-pick">Choose past-paper folder
+      <label class="btn primary folder-pick own-papers">Choose past-paper folder
         <input id="folder" class="vh" type="file" webkitdirectory directory multiple>
       </label>
-      <label class="btn files-pick">Choose PDF files
+      <label class="btn files-pick own-papers">Choose PDF files
         <input id="files" class="vh" type="file" accept=".pdf,application/pdf" multiple>
       </label>
-      <div id="drop" class="drop">or drag the folder here</div>
+      <div id="drop" class="drop own-papers">or drag the folder here</div>
     </div>
     <div id="load-status" class="status" role="status" aria-live="polite"></div>
-    <p class="note">Your PDFs stay on your computer. This page reads them in your browser and never uploads them. IB past papers are copyright of the International Baccalaureate, so none are included here. Use the copies your school gives you.</p>
+    <p class="note own-papers">Your PDFs stay on your computer. This page reads them in your browser and never uploads them. IB past papers are copyright of the International Baccalaureate, so none are included here. Use the copies your school gives you.</p>
   </section>
 
   <nav class="tabs" role="tablist" aria-label="Ways to build a paper">
     <button class="tab active" data-tab="generate" role="tab" aria-selected="true" id="tabbtn-generate" aria-controls="tab-generate">Generate</button>
     <button class="tab" data-tab="manual" role="tab" id="tabbtn-manual" aria-controls="tab-manual">Pick manually</button>
+    <button class="tab" data-tab="practice" role="tab" id="tabbtn-practice" aria-controls="tab-practice">Practise</button>
     <button class="tab" data-tab="exclude" role="tab" id="tabbtn-exclude" aria-controls="tab-exclude">Exclusions <span id="excl-badge" class="pill" hidden></span></button>
     <button class="tab" data-tab="how" role="tab" id="tabbtn-how" aria-controls="tab-how">How it works</button>
   </nav>
@@ -51,6 +52,9 @@
         <span class="hint">Weight: <b>A bit</b> = fewer questions from that topic, <b>A lot</b> = more.</span>
       </div>
       <div id="topics" class="topics"></div>
+      <div class="row wrap">
+        <label><input id="only" type="checkbox"> Only my topics <span class="hint">(leave out any question that also needs a topic I didn't tick)</span></label>
+      </div>
 
       <h3>Marks by paper type</h3>
       <div id="mix" class="mix"></div>
@@ -127,6 +131,65 @@
     </div>
   </div>
 
+  <!-- ============ PRACTISE ============ -->
+  <div class="tabpanel" id="tab-practice" role="tabpanel" aria-labelledby="tabbtn-practice" hidden>
+    <section class="card">
+      <h2>Practise one question at a time</h2>
+      <p id="pr-none" class="hint" hidden></p>
+      <div id="pr-setup">
+        <div class="filters">
+          <div class="row wrap">
+            <label>Paper type <select id="pr-cat"></select></label>
+            <span id="pr-how" class="hint"></span>
+          </div>
+          <div><b>Topics</b> <button id="pr-t-all" class="btn small">All</button> <button id="pr-t-none" class="btn small">None</button></div>
+          <div id="pr-topics" class="chipselect"></div>
+          <div class="row wrap">
+            <label><input id="pr-only" type="checkbox" checked> Only my topics <span class="hint">(skip questions that also need a topic I didn't tick)</span></label>
+          </div>
+          <div class="row wrap">
+            <label>Years <input id="pr-yfrom" type="number" aria-label="First year"></label>
+            <label>to <input id="pr-yto" type="number" aria-label="Last year"></label>
+            <label><input id="pr-old" type="checkbox" checked> Include older syllabuses</label>
+            <label>Show <select id="pr-which">
+              <option value="new">Questions I haven't got right yet</option>
+              <option value="wrong">Only ones I got wrong</option>
+              <option value="all">Every question</option></select></label>
+          </div>
+        </div>
+        <div class="row wrap">
+          <button id="pr-start" class="btn primary">Start practising</button>
+          <span id="pr-count" class="hint" role="status" aria-live="polite"></span>
+        </div>
+        <p id="pr-record" class="hint"></p>
+      </div>
+      <div id="pr-run" hidden>
+        <div class="pr-head">
+          <span id="pr-pos" class="qn"></span>
+          <span id="pr-src" class="src"></span>
+          <span id="pr-score" class="tot" role="status" aria-live="polite"></span>
+        </div>
+        <div id="pr-chips" class="chips"></div>
+        <div id="pr-q" class="pr-q" aria-live="polite"></div>
+        <div id="pr-ms" class="pr-q pr-ms" hidden></div>
+        <div id="pr-opts" class="pr-opts" role="group" aria-label="Choose your answer"></div>
+        <p id="pr-result" class="pr-result" role="status" aria-live="assertive"></p>
+        <div class="row wrap">
+          <button id="pr-next" class="btn primary" disabled>Next question</button>
+          <button id="pr-skip" class="btn">Skip</button>
+          <button id="pr-end" class="btn">Finish</button>
+          <span id="pr-keys" class="hint pr-keys"></span>
+        </div>
+      </div>
+      <div id="pr-done" hidden>
+        <h3 id="pr-done-title"></h3>
+        <p id="pr-done-text"></p>
+        <div id="pr-done-list"></div>
+        <div class="row wrap"><button id="pr-again" class="btn primary">Practise again</button></div>
+      </div>
+    </section>
+  </div>
+
   <!-- ============ EXCLUSIONS ============ -->
   <div class="tabpanel" id="tab-exclude" role="tabpanel" aria-labelledby="tabbtn-exclude" hidden>
     <section class="card">
@@ -156,7 +219,7 @@
         <li>its year is inside your year range, and it's from the current syllabus unless you allow older ones;</li>
         <li>you loaded the paper it comes from (if you loaded a folder);</li>
         <li>it isn't in a paper on your <b>Exclusions</b> list, and isn't already in this paper or removed from it;</li>
-        <li>enough of it is on your topics. With "at least half", a question qualifies when the parts tagged with your topics carry at least half of its marks. "Every part" is stricter, and "any part" is looser.</li>
+        <li>enough of it is on your topics. With "at least half", a question qualifies when the parts tagged with your topics carry at least half of its marks. "Every part" is stricter, and "any part" is looser. <b>Only my topics</b> is the strictest: a question on topics A, B and C is left out when you ticked only A, so every question you get needs nothing but the topics you chose.</li>
       </ul>
 
       <h3>2. Weighting</h3>
@@ -183,7 +246,7 @@
 </main>
 
 <div id="modal" class="modal" role="dialog" aria-modal="true" aria-label="Question and mark scheme" hidden><div class="modal-body"><button id="modal-close" class="btn">Close</button><div id="modal-content"></div></div></div>
-<footer>Questions, mark schemes and diagrams come from your own copies of IB past papers. This tool only records where each question is and which syllabus topics it covers.</footer>
+<footer>Questions, mark schemes and diagrams are cut straight from real IB past papers. This tool only records where each question is and which syllabus topics it covers.</footer>
 <script>
   // If the app's scripts fail to start (no console on phones), say why on the page.
   window.bootFail = function (err) {

@@ -6,7 +6,7 @@ Nothing is generated or rewritten: every question, diagram and mark-scheme entry
 
 ## Using it
 
-**Pick the subject** (Physics HL, Chemistry HL, Math AA HL or Economics SL), then **load your past papers** (top of the page): click *Choose past-paper folder* and pick that subject's folder of IB past papers (one subfolder per exam session). Files are matched by size and SHA-256 fingerprint, so renamed or reorganised folders still work. Your PDFs never leave your computer.
+**Pick the subject** (Physics HL, Chemistry HL, Math AA HL or Economics SL). If the site was set up with built-in papers (see *Built-in papers* below), that is all: the papers are already there and nothing needs uploading. Otherwise **load your past papers** (top of the page): click *Choose past-paper folder* and pick that subject's folder of IB past papers (one subfolder per exam session). Files are matched by size and SHA-256 fingerprint, so renamed or reorganised folders still work. Your PDFs never leave your computer.
 
 The page has four tabs:
 
@@ -20,6 +20,12 @@ The page has four tabs:
 ### Pick manually
 A split view. On the left, filter by topics, paper type, years, marks and syllabus, and tick questions to add them. On the right is your paper: reorder, remove, keep only some parts, view, and download. It's the same paper as the Generate tab, so you can generate first and fine-tune by hand. Questions from excluded papers are marked *used before*.
 
+### Practise
+One question at a time. Pick the paper type. For written papers (Paper 1, 2, 3, including all of Math AA) you answer on paper, press **Show mark scheme** and say whether you got it right. For multiple choice, tick the topics, press **Start practising**, then click **A**, **B**, **C** or **D** (or press the key): the page says straight away whether you were right and shows the correct answer from the answer key. It keeps a running score, ends with a per-topic breakdown, and remembers in your browser which questions you got right, so you can practise only new ones or only the ones you got wrong. **Only my topics** (on by default) skips any question that also needs a topic you didn't tick. 
+
+### Only my topics
+The same strict match is in Generate (a tick box under the topics) and in Pick manually (*Topic match*). A question tagged A, B and C is not used when only A is ticked; a question tagged only A is.
+
 ### Exclusions
 Paste the **paper codes** of papers you've already used, as many as you like. Their questions are then skipped by the generator. Every generated PDF prints its paper code at the top, and *Copy paper code* gives it too. Codes copied from a PDF with line breaks still work. Exclusions are saved in your browser.
 
@@ -29,9 +35,13 @@ A plain-language explanation of the random picker.
 ### Paper codes vs seeds
 A **seed** drives the randomness: the same settings and seed give the same first-round paper. A **paper code** records the exact final questions and kept parts, so it's what you use to rebuild a paper (*Load a paper code*) or exclude it.
 
+## Built-in papers
+
+`python3 tools/link_papers.py <subject-id> <folder>` matches a folder of past papers to the bank (by size and SHA-256), links it in as `papers/<subject-id>/` and writes `papers/<subject-id>.json`. When the page finds that file, it loads the papers itself and hides the folder picker. `papers/` is in `.gitignore`: the papers are IB copyright, so keep them out of this public repository and only serve them where you are allowed to (your own computer, or a private site for your own use).
+
 ## Copyright
 
-IB past papers and mark schemes are copyright of the International Baccalaureate Organization. **This repository contains none of them.** `data/*.json` holds only metadata: year, session, paper, question number, marks, syllabus topics, the data-booklet flag, multiple-choice answer letters, and the page positions of each question and mark-scheme entry. Each user supplies their own copies of the papers.
+IB past papers and mark schemes are copyright of the International Baccalaureate Organization. **This repository contains none of them** (the optional `papers/` folder is never committed). `data/*.json` holds only metadata: year, session, paper, question number, marks, syllabus topics, the data-booklet flag, multiple-choice answer letters, and the page positions of each question and mark-scheme entry. Each user supplies their own copies of the papers.
 
 ## How it works
 

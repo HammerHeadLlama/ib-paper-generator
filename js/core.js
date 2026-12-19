@@ -14,6 +14,7 @@ function loadPdfjs() {
 export const $ = (id) => document.getElementById(id);
 export const state = {
   subjects: [], subjectId: null, bank: null, files: new Map(), pdfjs: new Map(),
+  builtIn: false,     // true when this subject's papers load from papers/ on the site (no folder to choose)
   paper: null,        // the one paper both Generate and Pick manually work on
   settings: null,     // settings of the last generation (for Replace / Fill the gaps)
   listeners: [],
@@ -67,10 +68,48 @@ export function excludedIds() {
 }
 
 // ---------------- loading the user's folder ----------------
+// A paper served from papers/<subject>/ stands in for a File: same name, size and arrayBuffer().
+// Nothing is kept here: pdf.js takes ownership of the buffer, and the browser cache makes a second read cheap.
+function remoteFile(url, meta) {
+  return {
+    name: meta.name, size: meta.size, remote: true,
+    async arrayBuffer() {
+      const r = await fetch(url);
+      if (!r.ok) throw new Error(`Couldn't load ${meta.name} (${r.status})`);
+      return r.arrayBuffer();
+    },
+  };
+}
+// Papers that come with the site: papers/<subject>.json lists them (written by tools/link_papers.py).
+export async function loadBuiltIn() {
+  const id = state.subjectId, b = state.bank;
+  state.builtIn = false;
+  try {
+    const r = await fetch(`papers/${id}.json`, { cache: "no-cache" });
+    if (!r.ok) return false;
+    const m = await r.json();
+    if (state.subjectId !== id) return false; // the subject changed while this was loading
+    for (const [i, rel] of Object.entries(m.files || {})) {
+      if (!b.files[+i]) continue;
+      state.files.set(+i, remoteFile(m.base + rel.split("/").map(encodeURIComponent).join("/"), b.files[+i]));
+    }
+    state.builtIn = state.files.size > 0;
+  } catch { /* no built-in papers here: the folder picker stays */ }
+  return state.builtIn;
+}
 export function setLoadStatus(progress) {
   const b = state.bank;
+  document.body.classList.toggle("built-in", state.builtIn);
+  $("load-title").textContent = state.builtIn ? "Choose a subject" : "Load your past papers";
   if (progress) { $("load-status").innerHTML = progress; return; }
   const got = state.files.size;
+  if (state.builtIn) {
+    const need = new Set(b.items.map((i) => i.qf));
+    const miss = [...need].filter((fi) => !state.files.has(fi)).length;
+    $("load-status").innerHTML = `<span class="ok">${got === b.files.length ? "All" : got + " of"} ${b.files.length} past-paper files are already here.</span> Nothing to upload.` +
+      (miss ? ` <span class="warn">${miss} question papers are missing, so their questions are skipped.</span>` : "");
+    return;
+  }
   if (!got) { $("load-status").innerHTML = `<span class="warn">No papers loaded yet.</span> You can still build and review a paper, but previews and PDF downloads need the folder.`; return; }
   const papers = new Set(b.items.map((i) => i.qf));
   const missing = [...papers].filter((fi) => !state.files.has(fi)).length;
@@ -120,8 +159,15 @@ async function pdfjsDoc(fi) {
     const f = state.files.get(fi);
     if (!f) return null;
     state.pdfjs.set(fi, Promise.all([f.arrayBuffer(), loadPdfjs()]).then(([buf, pdfjsLib]) => pdfjsLib.getDocument({ data: new Uint8Array(buf) }).promise));
+    if (state.pdfjs.size > 12) { // a long practice run touches hundreds of papers: keep only the latest few open
+      const [old, gone] = state.pdfjs.entries().next().value;
+      state.pdfjs.delete(old);
+      gone.then((d) => d.destroy(), () => {});
+    }
   }
-  return state.pdfjs.get(fi);
+  const doc = state.pdfjs.get(fi);
+  state.pdfjs.delete(fi); state.pdfjs.set(fi, doc); // most recently used goes last
+  return doc;
 }
 export async function renderRegion(fi, reg, scale) {
   const doc = await pdfjsDoc(fi);
@@ -142,7 +188,7 @@ export function questionRegions(it, e) {
   const keep = ks === null ? it.parts.map((x) => x.k) : ks;
   return [...(it.stem || []), ...it.parts.filter((x) => keep.includes(x.k)).flatMap((x) => x.r)];
 }
-function markschemeRegions(it, e) {
+export function markschemeRegions(it, e) {
   let regs = it.ms || [];
   const ks = e ? G.entryParts(it, e) : null;
   if (it.parts && ks && !G.isWhole(it, e)) {

@@ -1,5 +1,6 @@
 import * as G from "./generator.js";
-import { $, state, onChange, indexFiles, walkDrop, setLoadStatus, closeModal } from "./core.js";
+import { $, state, onChange, indexFiles, walkDrop, setLoadStatus, closeModal, loadBuiltIn } from "./core.js";
+import { initPractice, resetPractice, refreshPractice } from "./tab-practice.js";
 import { initGenerate, resetGenerate, refreshGenerate } from "./tab-generate.js";
 import { initManual, resetManual, refreshManual } from "./tab-manual.js";
 import { initExclude, refreshExclude } from "./tab-exclude.js";
@@ -22,6 +23,7 @@ function refresh() {
   refreshExclude();
   if (current === "generate") refreshGenerate();
   if (current === "manual") refreshManual();
+  if (current === "practice") refreshPractice();
 }
 
 async function loadBank(id) {
@@ -33,10 +35,13 @@ async function loadBank(id) {
   state.pdfjs.clear();
   state.paper = null;
   state.settings = null;
+  state.builtIn = false;
   resetGenerate();
   resetManual();
+  resetPractice();
   setLoadStatus();
   refresh();
+  if (await loadBuiltIn()) { setLoadStatus(); refresh(); }
 }
 
 async function init() {
@@ -72,6 +77,7 @@ async function init() {
   initGenerate();
   initManual();
   initExclude();
+  initPractice();
   onChange(refresh);
   await loadBank(state.subjects[0].id);
   window.appReady = true;

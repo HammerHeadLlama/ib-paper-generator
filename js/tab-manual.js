@@ -90,7 +90,7 @@ function matches() {
     (old || !b.guideFirstExam || it.y >= b.guideFirstExam) &&
     (!hideUsed || !excl.has(it.id)) &&
     (!state.files.size || state.files.has(it.qf)) &&
-    G.topicShare(it, topics) >= share);
+    G.topicMatch(it, topics, share));
   const sort = $("m-sort").value;
   const so = { May: 0, Nov: 1 };
   if (sort === "new") list.sort((a, c) => c.y - a.y || so[c.s] - so[a.s] || a.p.localeCompare(c.p) || a.tz.localeCompare(c.tz) || qnum(a) - qnum(c));

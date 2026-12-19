@@ -3,7 +3,7 @@
 import * as G from "./generator.js";
 import * as P from "./progress.js";
 import { $, state, store, chips, esc, renderRegion, questionRegions, markschemeRegions, topicGroups, syncGroupBoxes, topicName,
-  progress, recordResult, inDays, acceptedAnswers, answerable } from "./core.js";
+  progress, recordResult, inDays, acceptedAnswers, answerable, demandChip } from "./core.js";
 
 let queue = [];      // items still to come, in order
 let pos = 0;         // index of the question on screen
@@ -31,7 +31,7 @@ export function initPractice() {
     if (g !== undefined) document.querySelectorAll("[data-prt]").forEach((c) => { if (c.dataset.prt.split(".")[0] === g) c.checked = e.target.checked; });
     refilter();
   };
-  ["pr-only", "pr-yfrom", "pr-yto", "pr-old", "pr-which", "pr-order", "pr-n"].forEach((id) => ($(id).onchange = refilter));
+  ["pr-only", "pr-yfrom", "pr-yto", "pr-old", "pr-which", "pr-order", "pr-n", "pr-demand"].forEach((id) => ($(id).onchange = refilter));
   $("pr-due-go").onclick = () => begin(dueItems(), "random", 0);
   $("pr-cat").onchange = () => { store.set("prcat:" + state.subjectId, cat()); refilter(); };
   $("pr-t-all").onclick = () => { document.querySelectorAll("[data-prt]").forEach((c) => (c.checked = true)); refilter(); };
@@ -86,6 +86,7 @@ export function resetPractice() {
   $("pr-which").value = saved?.which || "new";
   $("pr-order").value = saved?.order || "mixed";
   $("pr-n").value = saved?.n || "0";
+  $("pr-demand").value = saved?.demand || "0";
   syncGroupBoxes($("pr-topics"), "data-prg", "data-prt");
 }
 
@@ -98,7 +99,7 @@ export function refreshPractice() {
 function saveFilters() {
   store.set("prfilters:" + state.subjectId, {
     topics: [...document.querySelectorAll("[data-prt]")].filter((c) => c.checked).map((c) => c.dataset.prt),
-    only: $("pr-only").checked, old: $("pr-old").checked, which: $("pr-which").value, order: $("pr-order").value, n: $("pr-n").value,
+    only: $("pr-only").checked, old: $("pr-old").checked, which: $("pr-which").value, order: $("pr-order").value, n: $("pr-n").value, demand: $("pr-demand").value,
     yfrom: $("pr-yfrom").value, yto: $("pr-yto").value,
   });
 }
@@ -112,11 +113,13 @@ function matches() {
   const yf = +$("pr-yfrom").value || 0, yt = +$("pr-yto").value || 9999;
   const old = $("pr-old").checked, which = $("pr-which").value;
   const share = $("pr-only").checked ? G.ONLY_SELECTED : 0.01;
+  const want = +$("pr-demand").value;
   return mcqItems().filter((it) =>
     it.y >= yf && it.y <= yt &&
     (old || !b.guideFirstExam || it.y >= b.guideFirstExam) &&
     (!state.files.size || state.files.has(it.qf)) &&
     answerable(it) &&
+    (!want || G.demand(b, it).level === want) &&
     (which === "all" || (which === "wrong" ? rec[it.id]?.ok === 0 : rec[it.id]?.ok !== 1)) &&
     G.topicMatch(it, topics, share));
 }
@@ -169,7 +172,7 @@ async function draw() {
   answered = null;
   $("pr-pos").textContent = `Question ${pos + 1} of ${queue.length}`;
   $("pr-src").textContent = G.sourceLabel(it, { id: it.id, parts: null }) + (it.bk ? " | " + G.bookletName(state.bank) : "");
-  $("pr-chips").innerHTML = chips(it.t);
+  $("pr-chips").innerHTML = chips(it.t) + demandChip(it);
   const was = progress()[it.id];
   $("pr-rev").hidden = !P.inQueue(was);
   if (P.inQueue(was)) $("pr-rev").textContent = `Review ${was.st + 1} of ${P.REVIEW_DAYS.length}`;
@@ -267,7 +270,7 @@ function finish() {
 export function practiseTopic(code, catKey) {
   document.querySelectorAll("[data-prt]").forEach((c) => (c.checked = c.dataset.prt === code));
   if ([...$("pr-cat").options].some((o) => o.value === catKey)) $("pr-cat").value = catKey;
-  $("pr-only").checked = false; $("pr-which").value = "new";
+  $("pr-only").checked = false; $("pr-which").value = "new"; $("pr-demand").value = "0";
   store.set("prcat:" + state.subjectId, cat());
   syncGroupBoxes($("pr-topics"), "data-prg", "data-prt");
   saveFilters();

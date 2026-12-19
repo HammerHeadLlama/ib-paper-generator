@@ -128,11 +128,14 @@ function standaloneParts(item, s) {
 }
 
 // Exact subset-sum over candidates (random order), fewest pieces first. Returns list or null.
-function exactFill(cands, target, rand, maxPieces = 4) {
+// With `nearest`, falls back to the largest total below the target instead of null.
+function exactFill(cands, target, rand, maxPieces = 4, nearest = false) {
   if (target === 0) return [];
   const order = weightedOrder(cands.filter((c) => c.m <= target), (c) => c.w || 1, rand);
-  // reach[sum] = {prev, idx, n}
-  const reach = new Map([[0, { n: 0 }]]);
+  // reach[sum] = {n, used, picks}: each entry carries its own list of pieces. (Following links back through
+  // the table instead is wrong: an entry can be replaced by a shorter route after another one was built on it,
+  // which could put the same piece in twice.)
+  const reach = new Map([[0, { n: 0, picks: [] }]]);
   for (let i = 0; i < order.length; i++) {
     const c = order[i];
     const sums = [...reach.entries()].sort((a, b) => b[0] - a[0]);
@@ -143,19 +146,12 @@ function exactFill(cands, target, rand, maxPieces = 4) {
       const used = new Set(info.used || []);
       used.add(c.id);
       const cur = reach.get(ns);
-      if (!cur || cur.n > info.n + 1) reach.set(ns, { prev: sum, idx: i, n: info.n + 1, used });
+      if (!cur || cur.n > info.n + 1) reach.set(ns, { n: info.n + 1, used, picks: [...info.picks, c] });
     }
     if (reach.has(target) && reach.get(target).n <= 2) break;
   }
-  if (!reach.has(target)) return null;
-  const out = [];
-  let s = target;
-  while (s !== 0) {
-    const r = reach.get(s);
-    out.push(order[r.idx]);
-    s = r.prev;
-  }
-  return out;
+  if (reach.has(target)) return reach.get(target).picks;
+  return nearest ? reach.get(Math.max(...reach.keys())).picks : null;
 }
 
 // Fill one category up to `target` marks, avoiding ids already used.
@@ -187,8 +183,10 @@ export function fillCategory(bank, cat, target, used, s, rand) {
     if (top) {
       return { entries: entries.concat(top.map((p) => ({ id: p.id, parts: p.parts }))), marks: target };
     }
-    const marks = target - rem;
-    if (marks > best.marks) best = { entries, marks };
+    // no exact fit this time: keep the closest paper seen, topped up with parts as far as they go
+    const near = exactFill(parts, rem, rand, 4, true);
+    const marks = target - rem + near.reduce((a, p) => a + p.m, 0);
+    if (marks > best.marks) best = { entries: entries.concat(near.map((p) => ({ id: p.id, parts: p.parts }))), marks };
   }
   return best; // could not hit the exact total: caller reports the shortfall
 }
@@ -207,6 +205,37 @@ export function generate(bank, settings) {
     paper.entries.push(...r.entries);
   }
   return paper;
+}
+
+// ---------- demand estimate ----------
+// The IB publishes no difficulty rating per question, so this is an estimate from what the bank records, and is
+// labelled as one wherever it is shown. A question scores a point for each of:
+//   - it combines two or more syllabus topics (a second point for four or more; three or more in multiple choice);
+//   - written questions only: its marks are in the top third for its paper type (skipped where nearly every
+//     question of that type carries the same marks, as in Economics essays);
+//   - it needs higher-level-only content (topics the guide names "AHL").
+// 0 points = lower (1), 1 = medium (2), 2 or more = higher (3).
+export const DEMAND_LABELS = { 1: "lower", 2: "medium", 3: "higher" };
+export function demand(bank, item) {
+  if (!bank._demand) {
+    const by = {};
+    for (const it of bank.items) if (!it.mcq && it.m > 0) (by[categoryOf(it)] ??= []).push(it.m);
+    const top = {};
+    for (const [c, ms] of Object.entries(by)) {
+      ms.sort((a, b) => a - b);
+      const cut = ms[Math.floor((ms.length * 2) / 3)];
+      top[c] = cut > ms[Math.floor(ms.length / 2)] ? cut : Infinity; // no spread in marks: marks say nothing
+    }
+    bank._demand = { top, ahl: new Set(bank.topics.filter((t) => /^AHL\b/.test(t.name)).map((t) => t.code)) };
+  }
+  const d = bank._demand, why = [];
+  let score = 0;
+  const n = new Set(item.t.filter((t) => t !== "OUT")).size;
+  if (n >= 2) { score += n >= (item.mcq ? 3 : 4) ? 2 : 1; why.push(`combines ${n} topics`); }
+  if (!item.mcq && item.m >= d.top[categoryOf(item)]) { score++; why.push(`${item.m} marks, among the longest of its paper type`); }
+  if (item.t.some((t) => d.ahl.has(t))) { score++; why.push("needs higher-level-only content"); }
+  const level = score === 0 ? 1 : score === 1 ? 2 : 3;
+  return { level, why: why.length ? why : ["one topic" + (item.mcq ? "" : ", not among the longest")] };
 }
 
 export function itemIndex(bank) {

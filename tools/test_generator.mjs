@@ -27,6 +27,53 @@ for (const s of JSON.parse(fs.readFileSync(new URL("data/subjects.json", root)))
   console.log(`${s.id}: ${p.entries.length} questions on ${t} only, pure=${pure}`);
 }
 
+// ---- picker invariants over many random settings, for every bank ----
+for (const s of JSON.parse(fs.readFileSync(new URL("data/subjects.json", root)))) {
+  const bank = JSON.parse(fs.readFileSync(new URL(s.bank, root)));
+  G.setCategories(bank);
+  const idx = G.itemIndex(bank), codes = bank.topics.map((t) => t.code).filter((c) => c !== "OUT"), r = G.rng("INV-" + s.id);
+  let twice = 0, over = 0, stray = 0, orphan = 0, code = 0;
+  for (let n = 0; n < 150; n++) {
+    const pick = [...codes].sort(() => r() - 0.5).slice(0, 1 + Math.floor(r() * 8));
+    const topics = Object.fromEntries(pick.map((c) => [c, 1]));
+    const targets = Object.fromEntries(G.CATEGORIES.map((c) => [c.key, Math.floor(r() * 30)]));
+    const strict = n % 2 === 0;
+    const p = G.generate(bank, { topics, targets, includeOld: true, minShare: strict ? G.ONLY_SELECTED : 0.5, seed: "I" + n });
+    const ids = p.entries.map((e) => e.id);
+    if (new Set(ids).size !== ids.length) twice++;
+    const tot = G.totals(bank, p);
+    if (G.CATEGORIES.some((c) => (tot[c.key] || 0) > targets[c.key])) over++;
+    for (const e of p.entries) {
+      const it = idx[e.id], ks = G.entryParts(it, e);
+      if (strict && !(it.parts ? it.parts.flatMap((x) => x.t) : it.t).every((t) => topics[t])) stray++;
+      if (ks && ks.some((k) => (it.parts.find((x) => x.k === k).n || []).some((need) => !ks.includes(need)))) orphan++;
+    }
+    if (JSON.stringify(G.decodePaper(G.encodePaper(p, bank), bank).entries) !== JSON.stringify(p.entries)) code++;
+  }
+  ok(!twice, `${s.id}: ${twice} papers use a question twice`);
+  ok(!over, `${s.id}: ${over} papers go over the marks asked for`);
+  ok(!stray, `${s.id}: ${stray} strict picks carry an unticked topic`);
+  ok(!orphan, `${s.id}: ${orphan} parts picked without the part they depend on`);
+  ok(!code, `${s.id}: ${code} paper codes don't rebuild the paper`);
+  const off = bank.items.filter((it) => it.parts && it.parts.reduce((a, x) => a + x.m, 0) !== it.m).length;
+  ok(!off, `${s.id}: ${off} questions whose part marks don't add up to the question's marks`);
+  console.log(`${s.id}: 150 random papers hold every picker rule`);
+}
+// ---- demand estimate ----
+{
+  const bank = { topics: [{ code: "A", name: "Alpha" }, { code: "B", name: "AHL Beta" }, { code: "C", name: "Gamma" }, { code: "D", name: "Delta" }], items: [] };
+  for (let m = 1; m <= 9; m++) bank.items.push({ id: "w" + m, p: "2", mcq: false, m, t: ["A"] });
+  const lvl = (it) => G.demand(bank, it).level;
+  ok(lvl({ mcq: true, m: 1, p: "1", t: ["A"] }) === 1, "one-topic multiple choice is lower demand");
+  ok(lvl({ mcq: true, m: 1, p: "1", t: ["A", "C"] }) === 2 && lvl({ mcq: true, m: 1, p: "1", t: ["A", "C", "D"] }) === 3, "more topics raise multiple-choice demand");
+  ok(lvl({ mcq: false, m: 2, p: "2", t: ["A"] }) === 1 && lvl({ mcq: false, m: 9, p: "2", t: ["A"] }) === 2, "long written questions are medium");
+  ok(lvl({ mcq: false, m: 9, p: "2", t: ["A", "B"] }) === 3 && lvl({ mcq: false, m: 2, p: "2", t: ["B"] }) === 2, "higher-level-only content and combined topics add up");
+  ok(lvl({ mcq: true, m: 1, p: "1", t: ["OUT", "A"] }) === 1, "the not-in-syllabus tag is not counted as a topic");
+  const flat = { topics: [{ code: "A", name: "a" }], items: [1, 2, 3, 4].map((i) => ({ id: "e" + i, p: "1", mcq: false, m: 25, t: ["A"] })) };
+  ok(G.demand(flat, flat.items[0]).level === 1, "marks are ignored where every question carries the same marks");
+  console.log("demand estimate checked");
+}
+
 // ---- study progress: review queue, merge, mixed order, topic stats, progress file ----
 const P = await import("../js/progress.js");
 {

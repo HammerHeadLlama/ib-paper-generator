@@ -23,6 +23,17 @@ A split view. On the left, filter by topics, paper type, years, marks and syllab
 ### Practise
 One question at a time. Pick the paper type. For written papers (Paper 1, 2, 3, including all of Math AA) you answer on paper, press **Show mark scheme** and say whether you got it right. For multiple choice, tick the topics, press **Start practising**, then click **A**, **B**, **C** or **D** (or press the key): the page says straight away whether you were right and shows the correct answer from the answer key. It keeps a running score, ends with a per-topic breakdown, and remembers in your browser which questions you got right, so you can practise only new ones or only the ones you got wrong. **Only my topics** (on by default) skips any question that also needs a topic you didn't tick. 
 
+**Due for review.** A question you get wrong comes back after 1 day. Get it right then and it returns after 3 days, then 7; right a third time and it leaves the queue. A wrong answer at any point starts it again at 1 day. When questions are due, Practise shows **Review them now**. **Order: Mixed** deals one question from each ticked topic in turn, and **How many** sets the length of a session. Questions that can't be marked (the IB withdrew them, or their mark scheme isn't in the papers) are left out and listed under the Start button.
+
+### Mock exam
+A whole real past paper, or a random paper of the marks you choose, against a countdown. Nothing is marked until you press **Finish and mark** or the time runs out; a reload keeps the paper and the clock. Multiple choice is marked from the answer key. For written questions you see the mark scheme and type the marks you earned; a whole question with under half marks joins the review queue.
+
+### Progress
+Every topic with the share you got right at your last try, weakest first, and a **Practise** button for each. **Save progress to a file** and **Load a progress file** back it up or move it to another device; loading adds to what is already there and keeps the later try of each question.
+
+### Remembered papers
+With **Remember these papers in this browser** ticked (the default), the papers you choose are copied into the browser's own storage on your device, so the next visit opens straight into the questions with no folder to pick. **Forget saved papers** removes the copies. Nothing is uploaded.
+
 ### Only my topics
 The same strict match is in Generate (a tick box under the topics) and in Pick manually (*Topic match*). A question tagged A, B and C is not used when only A is ticked; a question tagged only A is.
 
@@ -49,6 +60,7 @@ IB past papers and mark schemes are copyright of the International Baccalaureate
 - Each bank holds every question Each question has its topics per part, which parts depend on which (`needs`), the marks, and where it sits in the original PDF (page and rectangle in PDF coordinates).
 - `js/generator.js`: seeded random selection, exact mark totals (whole questions plus a small subset-sum over stand-alone parts), replace, partial questions, fill-the-gaps rounds and paper codes. Pure JavaScript with no page code, so it also runs in Node.
 - `js/pdfbuild.js` crops the regions out of the original PDFs as vector graphics with [pdf-lib](https://github.com/Hopding/pdf-lib).
+- `js/progress.js` is the study logic (review queue, mixed order, topic totals, progress file), also pure functions; `js/papers-store.js` keeps remembered papers in IndexedDB.
 - `js/app.js`, `js/core.js` and `js/tab-*.js` are the page (tabs, folder loading, previews with [pdf.js](https://github.com/mozilla/pdf.js), the shared paper panel).
 - `tools/export_bank.py` builds a bank from an `ibsort` run (`--categories` and `--booklet` set the paper types and booklet name). That's the pipeline that split the papers into questions and classified each part against the subject guide.
 

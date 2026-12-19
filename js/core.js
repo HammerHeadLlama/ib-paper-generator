@@ -1,5 +1,7 @@
 // Shared state and UI pieces used by every tab.
 import * as G from "./generator.js";
+import * as P from "./progress.js";
+import * as PS from "./papers-store.js";
 
 // pdf.js and the PDF builder are large; load them on first use so the page starts fast (and starts at all if one of them fails)
 let pdfjsReady = null;
@@ -15,6 +17,7 @@ export const $ = (id) => document.getElementById(id);
 export const state = {
   subjects: [], subjectId: null, bank: null, files: new Map(), pdfjs: new Map(),
   builtIn: false,     // true when this subject's papers load from papers/ on the site (no folder to choose)
+  remembered: 0,      // how many of this subject's papers are saved in this browser from an earlier visit
   paper: null,        // the one paper both Generate and Pick manually work on
   settings: null,     // settings of the last generation (for Replace / Fill the gaps)
   listeners: [],
@@ -67,6 +70,26 @@ export function excludedIds() {
   return ids;
 }
 
+// ---------------- study progress (see progress.js) ----------------
+export function progress(subject = state.subjectId) {
+  return store.get("prog:" + subject, null) || P.migrate(store.get("mcq:" + subject, {}));
+}
+export function saveProgress(rec, subject = state.subjectId) { store.set("prog:" + subject, rec); }
+export function recordResult(id, ok) {
+  const rec = progress();
+  const e = P.recordAnswer(rec, id, ok, Date.now());
+  saveProgress(rec);
+  return e;
+}
+// "tomorrow", "in 3 days": when a queued question comes back.
+export function inDays(due, now = Date.now()) {
+  const d = Math.max(0, Math.ceil((due - now) / P.DAY));
+  return d === 0 ? "today" : d === 1 ? "tomorrow" : `in ${d} days`;
+}
+// A question can be practised only when the bank can mark it: a published answer letter, or a mark scheme.
+export function acceptedAnswers(it) { return String(it.ans || "").toUpperCase().split(/[^A-D]+/).filter((x) => "ABCD".includes(x) && x); }
+export function answerable(it) { return it.m > 0 && (it.mcq ? acceptedAnswers(it).length > 0 : markschemeRegions(it, null).length > 0); }
+
 // ---------------- loading the user's folder ----------------
 // A paper served from papers/<subject>/ stands in for a File: same name, size and arrayBuffer().
 // Nothing is kept here: pdf.js takes ownership of the buffer, and the browser cache makes a second read cheap.
@@ -97,12 +120,70 @@ export async function loadBuiltIn() {
   } catch { /* no built-in papers here: the folder picker stays */ }
   return state.builtIn;
 }
-export function setLoadStatus(progress) {
+// Papers saved in this browser on an earlier visit (see papers-store.js).
+function storedFile(subject, meta) {
+  return {
+    name: meta.name, size: meta.size, stored: true,
+    async arrayBuffer() {
+      const blob = await PS.savedPaper(subject, meta.sha256);
+      if (!blob) throw new Error(`${meta.name} is no longer saved in this browser`);
+      return blob.arrayBuffer();
+    },
+  };
+}
+export async function loadRemembered() {
+  const id = state.subjectId, b = state.bank;
+  const have = new Set(await PS.savedHashes(id));
+  if (state.subjectId !== id || !have.size) return 0;
+  b.files.forEach((f, i) => { if (have.has(f.sha256) && !state.files.has(i)) state.files.set(i, storedFile(id, f)); });
+  state.remembered = [...state.files.values()].filter((f) => f.stored).length;
+  return state.remembered;
+}
+// Copy newly matched papers into this browser so the next visit needs no folder.
+async function rememberFiles(indexes) {
+  const id = state.subjectId, b = state.bank;
+  const todo = indexes.filter((i) => state.files.get(i) && !state.files.get(i).stored);
+  if (!todo.length) return "";
+  const bytes = todo.reduce((n, i) => n + b.files[i].size, 0);
+  const free = await PS.freeSpace();
+  if (free !== null && free < bytes * 1.1) return `<span class="warn">Not saved for next time: this browser has room for ${mb(free)} and the papers need ${mb(bytes)}.</span>`;
+  PS.askToKeep();
+  let done = 0;
+  try {
+    for (const i of todo) {
+      if (state.subjectId !== id) return "";
+      await PS.savePaper(id, b.files[i].sha256, state.files.get(i));
+      state.remembered++;
+      if (++done % 5 === 0) setLoadStatus(`Saving papers in this browser… ${done}/${todo.length}`);
+    }
+  } catch (err) {
+    return `<span class="warn">Saved ${done} of ${todo.length} papers for next time, then the browser refused (${esc(err.message || err.name || "storage full")}).</span>`;
+  }
+  return "";
+}
+export async function forgetRemembered() {
+  await PS.forgetPapers(state.subjectId);
+  for (const [i, f] of [...state.files]) if (f.stored) { state.files.delete(i); state.pdfjs.delete(i); }
+  state.remembered = 0;
+  setLoadStatus();
+  changed();
+}
+const mb = (n) => (n >= 1e9 ? (n / 1e9).toFixed(1) + " GB" : Math.max(1, Math.round(n / 1e6)) + " MB");
+export function setLoadStatus(progress, extra = "") {
   const b = state.bank;
-  document.body.classList.toggle("built-in", state.builtIn);
-  $("load-title").textContent = state.builtIn ? "Choose a subject" : "Load your past papers";
+  const allSaved = !state.builtIn && state.remembered > 0 && state.files.size === b.files.length;
+  document.body.classList.toggle("built-in", state.builtIn || allSaved);
+  $("load-title").textContent = state.builtIn || allSaved ? "Choose a subject" : "Load your past papers";
+  $("forget").hidden = state.builtIn || !state.remembered;
   if (progress) { $("load-status").innerHTML = progress; return; }
   const got = state.files.size;
+  if (!state.builtIn && state.remembered) {
+    const need = new Set(b.items.map((i) => i.qf));
+    const miss = [...need].filter((fi) => !state.files.has(fi)).length;
+    $("load-status").innerHTML = `<span class="ok">${got === b.files.length ? "All" : got + " of"} ${b.files.length} past-paper files are saved in this browser.</span> ${allSaved ? "Nothing to choose next time." : "Choose your folder again to add the rest."}` +
+      (miss ? ` <span class="warn">${miss} question papers are missing, so their questions are skipped.</span>` : "") + (extra ? "<br>" + extra : "");
+    return;
+  }
   if (state.builtIn) {
     const need = new Set(b.items.map((i) => i.qf));
     const miss = [...need].filter((fi) => !state.files.has(fi)).length;
@@ -114,7 +195,7 @@ export function setLoadStatus(progress) {
   const papers = new Set(b.items.map((i) => i.qf));
   const missing = [...papers].filter((fi) => !state.files.has(fi)).length;
   $("load-status").innerHTML = `<span class="ok">Matched ${got} of ${b.files.length} files.</span>` +
-    (missing ? ` <span class="warn">${missing} question papers are missing, so their questions are skipped.</span>` : "");
+    (missing ? ` <span class="warn">${missing} question papers are missing, so their questions are skipped.</span>` : "") + (extra ? "<br>" + extra : "");
 }
 async function sha256(file) {
   const h = await crypto.subtle.digest("SHA-256", await file.arrayBuffer());
@@ -125,19 +206,24 @@ export async function indexFiles(list) {
   const bySize = new Map();
   b.files.forEach((f, i) => { if (!bySize.has(f.size)) bySize.set(f.size, []); bySize.get(f.size).push(i); });
   const pdfs = list.filter((f) => /\.pdf$/i.test(f.name));
+  const fresh = [], subject = state.subjectId;
   let done = 0;
   for (const f of pdfs) {
     done++;
     const cands = bySize.get(f.size) || [];
     if (!cands.length) continue;
     const byName = cands.filter((i) => b.files[i].name === f.name && !state.files.has(i));
-    if (byName.length) { state.files.set(byName[0], f); continue; }
+    if (byName.length === 1 && cands.length === 1) { state.files.set(byName[0], f); fresh.push(byName[0]); continue; }
     if (done % 10 === 0) setLoadStatus(`Checking files… ${done}/${pdfs.length}`);
     const h = await sha256(f);
-    for (const i of cands) if (b.files[i].sha256 === h && !state.files.has(i)) { state.files.set(i, f); break; }
+    for (const i of cands) if (b.files[i].sha256 === h && !state.files.has(i)) { state.files.set(i, f); fresh.push(i); break; }
   }
   setLoadStatus();
-  changed();
+  changed(); // the questions are usable now; saving for next time carries on behind
+  if (fresh.length && $("remember").checked && state.subjectId === subject) {
+    const note = await rememberFiles(fresh);
+    if (state.subjectId === subject) setLoadStatus(null, note);
+  }
 }
 export async function walkDrop(items) {
   const out = [];

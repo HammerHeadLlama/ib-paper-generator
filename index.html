@@ -172,7 +172,9 @@
               <option value="random">Shuffled</option></select></label>
             <label>How many <select id="pr-n">
               <option value="0">All of them</option><option>10</option><option>20</option><option>40</option></select></label>
-            <span class="hint">Mixed deals one question from each ticked topic in turn, so a big topic can't crowd out a small one.</span>
+            <label>Demand <select id="pr-demand">
+              <option value="0">Any</option><option value="1">Lower</option><option value="2">Medium</option><option value="3">Higher</option></select></label>
+            <span class="hint">Mixed deals one question from each ticked topic in turn, so a big topic can't crowd out a small one. Demand is an estimate, not an IB rating: see <a href="#" data-goto="how">How it works</a>.</span>
           </div>
         </div>
         <div class="row wrap">
@@ -339,7 +341,8 @@
         <li><b>Mixed order</b> deals one question from each ticked topic in turn, so you keep switching topics the way an exam does.</li>
         <li><b>Mock exam</b> is a real past paper, or a random paper of the length you choose, against a countdown. Multiple choice is marked at the end; you mark written answers yourself from the mark scheme. A written question with under half marks joins your review queue.</li>
         <li><b>Progress</b> lists every topic with the share you got right at your last try, weakest first.</li>
-        <li>There are no difficulty ratings. The bank records marks and positions, and neither says how hard a question is, so none are shown.</li>
+        <li><b>Demand</b> (lower, medium, higher) is this site's estimate, not an IB rating: the IB publishes no difficulty figure per question. A question gets a point if it combines two or more syllabus topics (two points for four or more, or three or more in multiple choice), a point if it is a written question whose marks are in the top third for its paper type, and a point if it needs higher-level-only content. No points is lower, one is medium, two or more is higher. Hover over the label on a question to see why it got it. Your own record on the Progress page is the better guide to what you find hard.</li>
+        <li><b>Mock timing:</b> a real past paper gets the time printed on its cover. Papers 1A and 1B share one sitting, so each gets its share of that time. Where a paper lets you choose questions, every question is shown, the printed time is kept, and only the questions you mark are counted. A random paper gets the same minutes per mark as recent papers of that type. You can change the minutes.</li>
       </ul>
 
       <h3>6. Building the PDFs</h3>

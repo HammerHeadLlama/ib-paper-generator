@@ -5,7 +5,7 @@ import { $, state, store, chips, esc, renderRegion, questionRegions, markschemeR
   recordResult, acceptedAnswers, answerable, changed } from "./core.js";
 
 const LETTERS = ["A", "B", "C", "D"];
-const PER_MARK = 1.5; // minutes a mark: about the pace of IB science papers; the student can change the minutes
+const PER_MARK = 1.5; // minutes a mark, used only when no paper of the type has a recorded time
 let mock = null;      // { label, entries:[{id, parts}], picks:{i: letter}, end: ms, mins, started: ms }
 let timer = null;
 let drawing = 0;
@@ -25,7 +25,7 @@ const paperName = (it) => `${it.y} ${it.s} ${it.tz} Paper ${it.p} ${it.lv}`;
 export function initMock() {
   $("mk-cat").onchange = () => { fillSources(); describe(); };
   $("mk-src").onchange = () => { defaults(); describe(); };
-  $("mk-marks").onchange = () => { $("mk-mins").value = Math.round((+$("mk-marks").value || 0) * PER_MARK) || 1; describe(); };
+  $("mk-marks").onchange = () => { setPace(); describe(); };
   $("mk-mins").onchange = describe;
   $("mk-start").onclick = start;
   $("mk-finish").onclick = $("mk-finish2").onclick = () => finish(false);
@@ -90,22 +90,76 @@ function fillSources(keep) {
   if (keep && [...$("mk-src").options].some((o) => o.value === keep)) $("mk-src").value = keep;
   else defaults();
 }
+// One sitting: Papers 1A and 1B are separate booklets sat in one session, and each cover prints the time for both.
+const sitting = (it) => `${it.y}|${it.s}|${it.tz}|${String(it.p).replace(/^(\d)[AB]$/, "$1")}`;
+let sittingMarks = null; // sitting -> total marks of every question in it
+function marksOfSitting(it) {
+  if (!sittingMarks || sittingMarks.bank !== state.bank) {
+    sittingMarks = { bank: state.bank, by: new Map() };
+    for (const x of state.bank.items) if (x.m > 0) sittingMarks.by.set(sitting(x), (sittingMarks.by.get(sitting(x)) || 0) + x.m);
+  }
+  return sittingMarks.by.get(sitting(it)) || 0;
+}
+// Marks a candidate actually answers in the time printed on a paper, or 0 when the bank can't tell.
+// Papers with a choice of questions count only when the cover says "answer N questions" and every question
+// carries the same marks (Economics essays); other choice papers (options, mixed sections) are left out.
+function answeredMarks(qf, it) {
+  const f = state.bank.files[qf];
+  if (!f.choice) return marksOfSitting(it);
+  const ms = state.bank.items.filter((x) => x.qf === qf && x.m > 0).map((x) => x.m);
+  return f.pick && ms.every((m) => m === ms[0]) ? Math.min(f.pick, ms.length) * ms[0] : 0;
+}
+// Minutes per mark for this paper type, from the times printed on real papers (the newest syllabus that has any).
+function pace() {
+  const b = state.bank, rates = { now: [], old: [] };
+  const first = new Map();
+  for (const it of b.items) if (G.categoryOf(it) === cat() && it.m > 0 && !first.has(it.qf)) first.set(it.qf, it);
+  for (const [qf, it] of first) {
+    const f = b.files[qf], m = answeredMarks(qf, it);
+    if (f.mins && m >= 10) rates[!b.guideFirstExam || it.y >= b.guideFirstExam ? "now" : "old"].push(f.mins / m);
+  }
+  const list = (rates.now.length ? rates.now : rates.old).sort((x, y) => x - y);
+  hasPace = list.length > 0;
+  return hasPace ? list[Math.floor(list.length / 2)] : PER_MARK;
+}
+let hasPace = false;
+let timeNote = "";
 function defaults() {
-  const src = $("mk-src").value;
+  const src = $("mk-src").value, b = state.bank;
   if (src === "random") {
     const c = G.CATEGORIES.find((x) => x.key === cat());
     $("mk-marks").value = cat() === "MCQ" ? 40 : (c && c.def) || 30;
   } else {
     const p = realPapers().find((x) => String(x.qf) === src);
     $("mk-marks").value = p ? p.items.reduce((n, it) => n + it.m, 0) : 0;
+    const f = p && b.files[p.qf];
+    // the printed time covers the whole sitting; a part of it (1A without 1B, or with questions left out) gets its share
+    const whole = p ? marksOfSitting(p.items[0]) : 0;
+    if (f && f.mins && f.choice) {
+      const n = answeredMarks(p.qf, p.items[0]);
+      $("mk-mins").value = f.mins;
+      timeNote = `On this paper you choose which questions to answer${n ? ` (${n} marks' worth)` : ""}. Every question is shown; the time is the ${f.mins} minutes printed on the paper, and only the questions you mark are counted.`;
+      return;
+    }
+    if (f && f.mins && whole) {
+      const mine = +$("mk-marks").value;
+      $("mk-mins").value = Math.max(1, Math.round((f.mins * mine) / whole));
+      timeNote = mine === whole ? `The time is the ${f.mins} minutes printed on this paper.` : `This paper allowed ${f.mins} minutes for ${whole} marks; the time is scaled to the ${mine} marks set here.`;
+      return;
+    }
   }
-  $("mk-mins").value = Math.round((+$("mk-marks").value || 0) * PER_MARK) || 1;
+  setPace();
+}
+function setPace() {
+  const r = pace();
+  $("mk-mins").value = Math.max(1, Math.round((+$("mk-marks").value || 0) * r));
+  timeNote = r === PER_MARK && !hasPace ? `No paper of this type has a usable printed time, so the time is ${PER_MARK} minutes a mark.` : `The time is ${Math.round(r * 100) / 100} minutes a mark, the pace of real papers of this type.`;
 }
 function describe() {
   const real = $("mk-src").value !== "random";
   $("mk-marks").disabled = real;
   $("mk-info").textContent = (real ? "The whole paper as it was set. " : "Questions are drawn at random from every topic. ") +
-    `The time starts at ${PER_MARK} minutes a mark; change it to match your exam.`;
+    timeNote + " You can change it.";
   $("mk-start").disabled = !state.files.size;
   $("mk-msg").textContent = state.files.size ? "" : "Load the past papers above first.";
 }
@@ -253,12 +307,12 @@ function total() {
   mock.entries.forEach((e, i) => {
     const it = item(e), m = marksOf(e);
     const g = it.mcq ? (e.ok ? 1 : 0) : earned(i);
+    if (g === null) { unmarked++; return; } // written and not marked yet (or not attempted): not counted
     out += m;
-    if (g === null) { unmarked++; return; }
     got += g;
     for (const t of topicsOf(e)) { (byTopic[t] ??= [0, 0])[0] += g; byTopic[t][1] += m; }
   });
-  $("mk-done-title").textContent = `You scored ${got} of ${out} marks (${out ? Math.round((100 * got) / out) : 0}%)` + (unmarked ? `, with ${unmarked} written question${unmarked === 1 ? "" : "s"} still to mark` : "");
+  $("mk-done-title").textContent = `You scored ${got} of ${out} marks (${out ? Math.round((100 * got) / out) : 0}%)` + (unmarked ? `. ${unmarked} written question${unmarked === 1 ? " has" : "s have"} no marks typed in and ${unmarked === 1 ? "is" : "are"} not counted` : "");
   let tbl = $("mk-topics");
   if (!tbl) { $("mk-done-list").insertAdjacentHTML("afterbegin", `<div id="mk-topics"></div>`); tbl = $("mk-topics"); }
   const rows = Object.entries(byTopic).sort((a, c) => a[1][0] / a[1][1] - c[1][0] / c[1][1]);

@@ -28,6 +28,11 @@ One question at a time. Pick the paper type. For written papers (Paper 1, 2, 3, 
 ### Mock exam
 A whole real past paper, or a random paper of the marks you choose, against a countdown. Nothing is marked until you press **Finish and mark** or the time runs out; a reload keeps the paper and the clock. Multiple choice is marked from the answer key. For written questions you see the mark scheme and type the marks you earned; a whole question with under half marks joins the review queue.
 
+Mock timing comes from the papers themselves: a real paper gets the time printed on its cover (Papers 1A and 1B share one sitting, so each gets its share), and a random paper gets the minutes per mark of recent papers of that type. Where a paper lets candidates choose questions, every question is shown, the printed time is kept and only the questions you mark are counted. `tools/add_durations.py <subject-id>` reads the covers and stores only the minutes and the choice flag in `data/<subject-id>.json`.
+
+### Demand (an estimate)
+Practise can filter by **Demand**: lower, medium or higher. This is the site's own estimate, not an IB rating; the IB publishes no difficulty figure per question. A question gets a point for combining two or more syllabus topics (two points for four or more, or three or more in multiple choice), a point if it is a written question whose marks are in the top third for its paper type, and a point for higher-level-only content. No points is lower, one is medium, two or more is higher. The label on each question says why in its tooltip.
+
 ### Progress
 Every topic with the share you got right at your last try, weakest first, and a **Practise** button for each. **Save progress to a file** and **Load a progress file** back it up or move it to another device; loading adds to what is already there and keeps the later try of each question.
 

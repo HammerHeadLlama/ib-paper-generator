@@ -58,6 +58,11 @@ export function syncGroupBoxes(root, groupAttr, topicAttr) {
 export function chips(codes) {
   return codes.map((t) => `<span class="chip ${t === "OUT" ? "out" : ""}" title="${esc(topicName(t))}">${t === "OUT" ? "not in syllabus" : t}</span>`).join("");
 }
+// The demand estimate as a label; the tooltip says what earned it.
+export function demandChip(it) {
+  const d = G.demand(state.bank, it);
+  return `<span class="chip dem d${d.level}" title="Estimated demand, not an IB rating: ${esc(d.why.join("; "))}">demand: ${G.DEMAND_LABELS[d.level]}</span>`;
+}
 export function emptyPaper() { return { seed: "MANUAL", round: 1, targets: {}, entries: [], removed: [] }; }
 export function ensurePaper() { if (!state.paper) state.paper = emptyPaper(); return state.paper; }
 
@@ -324,7 +329,7 @@ export async function openViewer(id, entry, title) {
   const box = $("modal-content");
   const e = entry || { id, parts: null };
   const m = G.entryMarks(it, e);
-  box.innerHTML = `<h3>${esc(title ? title + " - " : "")}${esc(G.sourceLabel(it, e))} [${m} mark${m === 1 ? "" : "s"}]</h3><div class="chips">${chips(it.t)}</div>`;
+  box.innerHTML = `<h3>${esc(title ? title + " - " : "")}${esc(G.sourceLabel(it, e))} [${m} mark${m === 1 ? "" : "s"}]</h3><div class="chips">${chips(it.t)}${demandChip(it)}</div>`;
   if ($("modal").hidden) modalOpener = document.activeElement;
   $("modal").hidden = false;
   document.documentElement.classList.add("modal-open");

@@ -437,3 +437,5 @@ body.built-in .own-papers { display: none !important; }
 .pg-bar i { display: block; height: 100%; background: var(--ok); }
 .pg-bar.mid i { background: var(--field); }
 .pg-bar.bad i { background: var(--danger); }
+.chip.dem { background: var(--paper-sunk); border-style: dashed; cursor: help; }
+.chip.dem.d3 { color: var(--warn); border-color: var(--warn); }

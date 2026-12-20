@@ -113,7 +113,8 @@ export async function loadBuiltIn() {
   const id = state.subjectId, b = state.bank;
   state.builtIn = false;
   try {
-    const r = await fetch(`papers/${id}.json`, { cache: "no-cache" });
+    let r = await fetch(`hosted-papers/${id}.json`, { cache: "no-cache" });
+    if (r.status === 404) r = await fetch(`papers/${id}.json`, { cache: "no-cache" });
     if (!r.ok) return false;
     const m = await r.json();
     if (state.subjectId !== id) return false; // the subject changed while this was loading

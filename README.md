@@ -53,11 +53,11 @@ A **seed** drives the randomness: the same settings and seed give the same first
 
 ## Built-in papers
 
-`python3 tools/link_papers.py <subject-id> <folder>` matches a folder of past papers to the bank (by size and SHA-256), links it in as `papers/<subject-id>/` and writes `papers/<subject-id>.json`. When the page finds that file, it loads the papers itself and hides the folder picker. `papers/` is in `.gitignore`: the papers are IB copyright, so keep them out of this public repository and only serve them where you are allowed to (your own computer, or a private site for your own use).
+The site reads a manifest from `hosted-papers/<subject-id>.json` and fetches individual compressed PDFs on demand. For a local setup without hosted files, the fallback manifest is `papers/<subject-id>.json`. The local `papers/` directory stays ignored by Git.
 
 ## Copyright
 
-IB past papers and mark schemes are copyright of the International Baccalaureate Organization. **This repository contains none of them** (the optional `papers/` folder is never committed). `data/*.json` holds only metadata: year, session, paper, question number, marks, syllabus topics, the data-booklet flag, multiple-choice answer letters, and the page positions of each question and mark-scheme entry. Each user supplies their own copies of the papers.
+IB past papers and mark schemes are copyright of the International Baccalaureate Organization. The MIT licence applies to the code only.
 
 ## How it works
 
